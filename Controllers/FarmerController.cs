@@ -1,6 +1,7 @@
 using Farmers_Market_Api.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
+using System.Linq; // Added for FirstOrDefault
 
 namespace Farmers_Market_Api.Controllers;
 
@@ -8,48 +9,59 @@ namespace Farmers_Market_Api.Controllers;
 [Route("api/[controller]")]
 public class FarmerController : ControllerBase
 {
-    // Static list to persist data while the app is running
     private static readonly List<Farmer> farmers = new List<Farmer> 
-{ 
-    new Farmer(1, "Ibuk", "Ibuk Farms", "Bloemfontein", "Free State"),
-    new Farmer(2, "Zeem", "Zeem Garden", "Cape Town", "Western Cape"),
-    new Farmer(3, "Deem", "Deem Poultry", "Johannesburg", "Gauteng")
-};
+    { 
+        new Farmer(1, "Ibuk", "Ibuk Farms", "Bloemfontein", "Free State"),
+        new Farmer(2, "Zeem", "Zeem Garden", "Cape Town", "Western Cape"),
+        new Farmer(3, "Deem", "Deem Poultry", "Johannesburg", "Gauteng")
+    };
 
+    // GET: api/Farmer
     [HttpGet]
-    public ActionResult<List<string>> GetListOfFarmers()
+    public ActionResult<List<Farmer>> GetListOfFarmers()
     {
         return Ok(farmers);
     }
 
+    // POST: api/Farmer
     [HttpPost]
-    public ActionResult<List<string>> CreateFarmer([FromBody] string name)
+    public ActionResult<List<Farmer>> CreateFarmer([FromBody] Farmer newFarmer)
     {
-        farmers.Add(name);
+        farmers.Add(newFarmer);
         return Ok(farmers);
     }
 
+    // DELETE: api/Farmer?name=Ibuk
     [HttpDelete]
-    public ActionResult<List<string>> Delete([FromQuery] string name)
+    public ActionResult<List<Farmer>> Delete([FromQuery] string name)
     {
-        if (farmers.Contains(name))
+        var farmer = farmers.FirstOrDefault(f => f.FullName.Equals(name, StringComparison.OrdinalIgnoreCase));
+        
+        if (farmer != null)
         {
-            farmers.Remove(name);
+            farmers.Remove(farmer);
             return Ok(farmers);
         }
         return NotFound("Farmer not found.");
     }
 
-    // Changed to HttpPut as it is standard for updates
+    // PUT: api/Farmer/update
     [HttpPut("update")] 
-    public ActionResult<List<string>> UpdateFarmer([FromBody] UpdateRequest request)
+    public ActionResult<List<Farmer>> UpdateFarmer([FromBody] Farmer updatedFarmer)
     {
-        if (farmers.Contains(request.OldName))
+        var existingFarmer = farmers.FirstOrDefault(f => f.FarmerId == updatedFarmer.FarmerId);
+        
+        if (existingFarmer != null)
         {
-            var index = farmers.IndexOf(request.OldName);
-            farmers[index] = request.NewName;
+            // Update the properties
+            existingFarmer.FullName = updatedFarmer.FullName;
+            existingFarmer.FarmName = updatedFarmer.FarmName;
+            existingFarmer.Location = updatedFarmer.Location;
+            existingFarmer.Province = updatedFarmer.Province;
+            
             return Ok(farmers);
         }
-        return NotFound("The original name was not found in the list.");
+        
+        return NotFound("Farmer with that ID not found.");
     }
 }
