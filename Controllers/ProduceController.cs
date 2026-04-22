@@ -1,7 +1,8 @@
-using Farmers_Market_Api.Models;
+using Farmers_Market_API.Models;
+using Farmers_Market_API.Models.Enums; // Required for the Enum types
 using Microsoft.AspNetCore.Mvc;
 
-namespace Farmers_Market_Api.Controllers;
+namespace Farmers_Market_API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
@@ -25,17 +26,14 @@ public class ProduceController : ControllerBase
         return Ok(_listings.Where(x => x.IsAvailable).ToList());
     }
 
+    // FIXED: Now works with the Category enum
     [HttpGet("category/{category}")]
-    public ActionResult<IEnumerable<ProduceListing>> GetByCategory(string category)
+    public ActionResult<IEnumerable<ProduceListing>> GetByCategory(Category category)
     {
-        switch (category.ToLower())
-        {
-            case "fruit":
-            case "vegetables":
-            case "grain":
-                return Ok(_listings.Where(x => x.Category.ToLower() == category.ToLower()).ToList());
-            default:
-                return BadRequest("Invalid category.");
-        }
+        // Because 'category' is an Enum type, .NET automatically converts 
+        // the string from the URL (e.g., "Fruit") into the Enum value (Category.Fruit).
+        var filtered = _listings.Where(x => x.Category == category).ToList();
+        
+        return Ok(filtered);
     }
 }
