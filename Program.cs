@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-
+using System.Text.Json.Serialization; // REQUIRED for the Enum Converter
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. ADD THIS: This tells the app to look for your Controller classes
-builder.Services.AddControllers();
+// 1. UPDATED: Added JsonStringEnumConverter to make Enums readable in Swagger
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 // Add Swagger/OpenAPI support
 builder.Services.AddEndpointsApiExplorer();
@@ -21,12 +24,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// We can keep this, but ensure you use HTTP in Thunder Client if it's acting up
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
 
-// 3. ADD THIS: This maps the routes defined in your Controllers [Route("api/[controller]")]
+// 3. MAP ROUTES
 app.MapControllers();
 
 app.Run();
